@@ -1,0 +1,317 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --green:#1D9E75;--green-light:#E1F5EE;--green-dark:#085041;
+    --amber:#BA7517;--amber-light:#FAEEDA;
+    --teal:#0F6E56;--gray:#5F5E5A;
+    --surface:var(--color-background-primary);
+    --surface2:var(--color-background-secondary);
+    --border:var(--color-border-tertiary);
+    --text:var(--color-text-primary);
+    --muted:var(--color-text-secondary);
+    --radius:var(--border-radius-lg);
+  }
+  body{font-family:'DM Mono',monospace;color:var(--text);padding:0}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:300}
+  .app{display:grid;grid-template-columns:260px 1fr;min-height:600px;border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sidebar{background:var(--surface2);border-right:0.5px solid var(--border);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:1.25rem}
+  .sidebar h2{font-size:15px;color:var(--green);letter-spacing:0.05em;font-family:'DM Mono',monospace;font-weight:500}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase}
+  .field input,.field select{font-family:'DM Mono',monospace;font-size:13px;background:var(--surface);border:0.5px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);width:100%}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--green)}
+  .analyze-btn{margin-top:0.5rem;background:var(--green);color:#fff;border:none;border-radius:8px;padding:11px;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;cursor:pointer;letter-spacing:0.04em;transition:opacity 0.15s}
+  .analyze-btn:hover{opacity:0.85}
+  .analyze-btn:disabled{opacity:0.5;cursor:not-allowed}
+  .main{background:var(--surface);padding:1.5rem;display:flex;flex-direction:column;gap:1.25rem;overflow-y:auto}
+  .header-row{display:flex;align-items:baseline;justify-content:space-between}
+  .header-row h1{font-size:22px;color:var(--text)}
+  .status-pill{font-size:11px;font-family:'DM Mono',monospace;padding:4px 10px;border-radius:20px;background:var(--green-light);color:var(--green-dark)}
+  .score-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .metric{background:var(--surface2);border-radius:8px;padding:1rem;display:flex;flex-direction:column;gap:4px}
+  .metric .label{font-size:11px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase}
+  .metric .value{font-size:22px;font-family:'Fraunces',serif;font-weight:300;color:var(--text)}
+  .metric .sub{font-size:11px;color:var(--green);font-weight:500}
+  .score-bar-wrap{background:var(--surface2);border-radius:var(--radius);padding:1.25rem;border:0.5px solid var(--border)}
+  .score-bar-wrap h3{font-size:13px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:1rem;font-family:'DM Mono',monospace;font-weight:500}
+  .bar-track{height:10px;background:var(--border);border-radius:20px;overflow:hidden;margin-bottom:8px}
+  .bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#1D9E75,#5DCAA5);transition:width 1s cubic-bezier(.4,0,.2,1)}
+  .big-score{font-family:'Fraunces',serif;font-size:48px;font-weight:300;color:var(--green);line-height:1}
+  .score-label{font-size:12px;color:var(--muted);margin-top:4px}
+  .score-flex{display:flex;align-items:center;gap:2rem}
+  .ai-section{border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+  .ai-section h3{font-size:13px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;font-family:'DM Mono',monospace;font-weight:500;margin-bottom:1rem}
+  .ai-content{font-size:13px;color:var(--text);line-height:1.75;white-space:pre-wrap;min-height:80px}
+  .ai-content.loading{color:var(--muted);font-style:italic}
+  .materials-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .mat-card{background:var(--green-light);border-radius:8px;padding:0.85rem;border:0.5px solid #9FE1CB}
+  .mat-card .mat-name{font-size:13px;font-weight:500;color:var(--green-dark)}
+  .mat-card .mat-why{font-size:11px;color:#0F6E56;margin-top:3px;line-height:1.5}
+  .chart-wrap{position:relative;width:100%;height:200px}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px;gap:8px}
+  .leaf{font-size:28px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  @media(max-width:640px){.app{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:0.5px solid var(--border)}.score-row{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}.materials-grid{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="app">
+  <div class="sidebar">
+    <div>
+      <h2>⬡ Building Parameters</h2>
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <select id="location">
+        <option>Chennai, Tamil Nadu</option>
+        <option>Mumbai, Maharashtra</option>
+        <option>Delhi NCR</option>
+        <option>Bangalore, Karnataka</option>
+        <option>Hyderabad, Telangana</option>
+        <option>Pune, Maharashtra</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Building area (sq ft)</label>
+      <input type="number" id="area" value="3200" min="500" max="50000" step="100"/>
+    </div>
+    <div class="field">
+      <label>Number of floors</label>
+      <input type="number" id="floors" value="3" min="1" max="30" step="1"/>
+    </div>
+    <div class="field">
+      <label>Primary material</label>
+      <select id="material">
+        <option>Fly Ash Bricks</option>
+        <option>AAC Blocks</option>
+        <option>Recycled Concrete</option>
+        <option>Hempcrete</option>
+        <option>Bamboo Composite</option>
+        <option>Conventional Brick</option>
+        <option>Steel Frame</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Orientation</label>
+      <select id="orientation">
+        <option>North-South</option>
+        <option>East-West</option>
+        <option>Northeast-Southwest</option>
+        <option>Northwest-Southeast</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Budget (₹ lakhs)</label>
+      <input type="number" id="budget" value="85" min="10" max="5000" step="5"/>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">Analyze Sustainability →</button>
+  </div>
+
+  <div class="main" id="mainPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="leaf">🌿</div>
+      <span>Configure building parameters and click analyze</span>
+      <span style="font-size:11px;opacity:0.6">AI-powered sustainability scoring</span>
+    </div>
+    <div id="results" style="display:none;flex-direction:column;gap:1.25rem">
+      <div class="header-row">
+        <h1>Sustainability Report</h1>
+        <span class="status-pill" id="statusPill">Analyzing...</span>
+      </div>
+      <div class="score-row">
+        <div class="metric"><span class="label">Sustainability</span><span class="value" id="metricScore">—</span><span class="sub">out of 100</span></div>
+        <div class="metric"><span class="label">Energy savings</span><span class="value" id="metricEnergy">—</span><span class="sub">vs conventional</span></div>
+        <div class="metric"><span class="label">CO₂ reduction</span><span class="value" id="metricCarbon">—</span><span class="sub">tonnes/year</span></div>
+        <div class="metric"><span class="label">Payback period</span><span class="value" id="metricPayback">—</span><span class="sub">years</span></div>
+      </div>
+      <div class="score-bar-wrap">
+        <h3>Overall sustainability score</h3>
+        <div class="score-flex">
+          <div><div class="big-score" id="bigScore">0</div><div class="score-label">/ 100</div></div>
+          <div style="flex:1"><div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div><div style="font-size:11px;color:var(--muted);margin-top:4px" id="scoreComment"></div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="ai-section">
+          <h3>AI assessment</h3>
+          <div class="ai-content" id="aiAssessment">Running analysis...</div>
+        </div>
+        <div class="ai-section">
+          <h3>Recommended materials</h3>
+          <div id="materialsContainer"></div>
+        </div>
+      </div>
+      <div class="ai-section">
+        <h3>Energy & carbon breakdown</h3>
+        <div class="chart-wrap"><canvas id="energyChart"></canvas></div>
+      </div>
+      <div class="ai-section">
+        <h3>Design suggestions</h3>
+        <div class="ai-content" id="aiSuggestions">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let chartInst = null;
+
+function computeBaseScore(material, orientation, floors, area) {
+  const matScores = {'Fly Ash Bricks':72,'AAC Blocks':78,'Recycled Concrete':75,'Hempcrete':88,'Bamboo Composite':85,'Conventional Brick':48,'Steel Frame':55};
+  const oriScores = {'North-South':10,'East-West':4,'Northeast-Southwest':8,'Northwest-Southeast':6};
+  let s = (matScores[material]||60) + (oriScores[orientation]||5);
+  if(floors<=3) s+=5; else if(floors>=8) s-=5;
+  if(area<2000) s+=3; else if(area>10000) s-=3;
+  return Math.min(Math.max(Math.round(s/1.1), 30), 98);
+}
+
+async function runAnalysis() {
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+  document.getElementById('emptyState').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'flex';
+  document.getElementById('statusPill').textContent = 'Analyzing...';
+  document.getElementById('statusPill').style.background = '#FAEEDA';
+  document.getElementById('statusPill').style.color = '#BA7517';
+
+  const location = document.getElementById('location').value;
+  const area = document.getElementById('area').value;
+  const floors = document.getElementById('floors').value;
+  const material = document.getElementById('material').value;
+  const orientation = document.getElementById('orientation').value;
+  const budget = document.getElementById('budget').value;
+
+  const score = computeBaseScore(material, orientation, parseInt(floors), parseInt(area));
+  const energySave = Math.round(15 + (score - 48) * 0.7);
+  const co2 = (parseFloat(area) * parseFloat(floors) * 0.0004 * (score/100) * 1.5).toFixed(1);
+  const payback = Math.round(180 / energySave * 10) / 10;
+
+  setTimeout(()=>{
+    document.getElementById('metricScore').textContent = score;
+    document.getElementById('metricEnergy').textContent = energySave + '%';
+    document.getElementById('metricCarbon').textContent = co2;
+    document.getElementById('metricPayback').textContent = payback;
+    document.getElementById('bigScore').textContent = score;
+    document.getElementById('barFill').style.width = score + '%';
+    const comments = score>=80?'Excellent — exceeds green building standards':score>=65?'Good — meets most sustainability benchmarks':score>=50?'Moderate — significant improvement possible':'Poor — consider sustainable alternatives';
+    document.getElementById('scoreComment').textContent = comments;
+  }, 300);
+
+  const prompt = `You are an expert sustainable building design AI. Analyze this building project and provide a structured response.
+
+Building Parameters:
+- Location: ${location}
+- Area: ${area} sq ft
+- Floors: ${floors}
+- Primary Material: ${material}
+- Orientation: ${orientation}
+- Budget: ₹${budget} lakhs
+- Calculated Sustainability Score: ${score}/100
+
+Respond in this EXACT format with these sections:
+
+ASSESSMENT:
+[2-3 sentences evaluating the sustainability of this building design, referencing the specific location climate and material choice]
+
+MATERIALS:
+1. [Material name] | [One line reason why it suits this project]
+2. [Material name] | [One line reason why it suits this project]
+3. [Material name] | [One line reason why it suits this project]
+
+SUGGESTIONS:
+[4-5 bullet points with specific, actionable design improvements for this building in ${location}, considering local climate, budget of ₹${budget} lakhs, and the ${orientation} orientation. Be specific and practical.]
+
+Keep each section concise. Do not add any extra headers or formatting beyond what is specified.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{role: 'user', content: prompt}]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.map(c=>c.text||'').join('') || '';
+
+    const assessMatch = text.match(/ASSESSMENT:\s*([\s\S]*?)(?=MATERIALS:|$)/);
+    const materialsMatch = text.match(/MATERIALS:\s*([\s\S]*?)(?=SUGGESTIONS:|$)/);
+    const suggestMatch = text.match(/SUGGESTIONS:\s*([\s\S]*?)$/);
+
+    if(assessMatch) {
+      document.getElementById('aiAssessment').textContent = assessMatch[1].trim();
+      document.getElementById('aiAssessment').classList.remove('loading');
+    }
+
+    if(materialsMatch) {
+      const lines = materialsMatch[1].trim().split('\n').filter(l=>l.trim());
+      const container = document.getElementById('materialsContainer');
+      container.innerHTML = '';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.gap = '8px';
+      lines.slice(0,3).forEach(line => {
+        const parts = line.replace(/^\d+\.\s*/,'').split('|');
+        const name = parts[0]?.trim() || line;
+        const why = parts[1]?.trim() || '';
+        const card = document.createElement('div');
+        card.className = 'mat-card';
+        card.innerHTML = `<div class="mat-name">${name}</div>${why?`<div class="mat-why">${why}</div>`:''}`;
+        container.appendChild(card);
+      });
+    }
+
+    if(suggestMatch) {
+      document.getElementById('aiSuggestions').textContent = suggestMatch[1].trim();
+      document.getElementById('aiSuggestions').classList.remove('loading');
+    }
+
+    document.getElementById('statusPill').textContent = 'Analysis complete';
+    document.getElementById('statusPill').style.background = '#E1F5EE';
+    document.getElementById('statusPill').style.color = '#085041';
+
+  } catch(e) {
+    document.getElementById('aiAssessment').textContent = 'Analysis unavailable. Check API configuration.';
+    document.getElementById('aiSuggestions').textContent = 'Could not connect to AI engine.';
+  }
+
+  if(chartInst) chartInst.destroy();
+  const ctx = document.getElementById('energyChart').getContext('2d');
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const textCol = isDark ? '#B4B2A9' : '#5F5E5A';
+  chartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Heating','Cooling','Lighting','Hot water','Equipment','Total'],
+      datasets: [
+        {label:'Conventional',data:[100,100,100,100,100,100],backgroundColor:'rgba(136,135,128,0.35)',borderRadius:4},
+        {label:'This Design',data:[
+          Math.round(100-energySave*0.9),
+          Math.round(100-energySave*1.1),
+          Math.round(100-energySave*0.6),
+          Math.round(100-energySave*0.8),
+          Math.round(100-energySave*0.4),
+          Math.round(100-energySave)
+        ],backgroundColor:'rgba(29,158,117,0.7)',borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:textCol,font:{size:11}},grid:{display:false}},
+        y:{ticks:{color:textCol,font:{size:11},callback:v=>v+'%'},grid:{color:isDark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.05)'},max:110}
+      }
+    }
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Re-analyze →';
+}
+</script>
